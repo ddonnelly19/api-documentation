@@ -328,3 +328,23 @@ div.resp { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.6r
 .st-documented, .st-listed { color: #7c3aed; }
 .st-discovered { color: #a16207; }
 pre.sdl { max-height: 40rem; overflow: auto; }
+
+/* GraphQL schema colours */
+pre.sdl { line-height: 1.5; tab-size: 2; }
+.gql-comment { color: #59636e; font-style: italic; }
+.gql-keyword { color: #cf222e; }
+.gql-type { color: #953800; }
+.gql-field { color: #0550ae; }
+.gql-string { color: #0a3069; }
+.gql-number { color: #116329; }
+.gql-directive { color: #8250df; }
+.gql-punct { color: #59636e; }
+@media (prefers-color-scheme: dark) {
+  .gql-comment, .gql-punct { color: #8b949e; }
+  .gql-keyword { color: #ff7b72; }
+  .gql-type { color: #ffa657; }
+  .gql-field { color: #79c0ff; }
+  .gql-string { color: #a5d6ff; }
+  .gql-number { color: #7ee787; }
+  .gql-directive { color: #d2a8ff; }
+}

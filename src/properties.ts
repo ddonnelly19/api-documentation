@@ -9,6 +9,7 @@ import { renderOpenAPI } from './openapi';
 import { renderArazzo } from './arazzo';
 import { renderJSONTree } from './datatree';
 import { renderAsyncAPI } from './asyncapi';
+import { formatSdl, highlightSdl } from './sdl';
 
 // Inline payloads are registered here so toolbar buttons (download / copy)
 // can reference them by index instead of duplicating the data in the DOM.
@@ -43,7 +44,7 @@ function artifactBody(p: PropertyItem): { html: string; kind: string } {
     return { html: renderAsyncAPI(obj), kind: 'AsyncAPI' };
   }
   if (typeof d === 'string' && t.includes('graphql')) {
-    return { html: `<pre class="example sdl">${esc(d)}</pre>`, kind: 'GraphQL' };
+    return { html: `<pre class="example sdl">${highlightSdl(formatSdl(d))}</pre>`, kind: 'GraphQL' };
   }
   if (obj && (t === 'arazzo' || obj.arazzo)) {
     return { html: renderArazzo(obj), kind: 'Arazzo' };
