@@ -19,5 +19,8 @@ html = html.replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g, (_, href
   return `<style>${css}</style>`;
 });
 
+// Both notices travel with the file (Apache-2.0 for the viewer, ISC for yaml).
+const notice = `<!--\n  apis.json viewer, from https://github.com/api-commons/api-documentation (Apache-2.0,\n  https://www.apache.org/licenses/LICENSE-2.0), changed: see NOTICE in that fork.\n  Includes yaml, Copyright Eemeli Aro, ISC license, and\n  graphql-js, Copyright GraphQL Contributors, MIT license.\n-->`;
+html = html.replace(/<!doctype html>/i, (doctype) => `${doctype}\n${notice}`);
 writeFileSync(resolve(dist, 'apis-json-viewer.html'), html);
 console.log(`dist/apis-json-viewer.html — ${(html.length / 1024).toFixed(0)} KB, fully self-contained`);

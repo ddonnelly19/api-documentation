@@ -320,3 +320,41 @@ div.resp { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.6r
   body { font-size: 11pt; }
   .rawjson { max-height: none; }
 }
+
+/* crawler: how an operation is known */
+.op-status { margin-left: auto; font-size: 0.72rem; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.st-tested { color: #15803d; }
+.st-observed { color: #1d4ed8; }
+.st-documented, .st-listed { color: #7c3aed; }
+.st-discovered { color: #a16207; }
+pre.sdl { max-height: 40rem; overflow: auto; }
+
+/* GraphQL schema colours */
+pre.sdl { line-height: 1.5; tab-size: 2; }
+.gql-comment { color: #59636e; font-style: italic; }
+.gql-keyword { color: #cf222e; }
+.gql-type { color: #953800; }
+.gql-field { color: #0550ae; }
+.gql-string { color: #0a3069; }
+.gql-number { color: #116329; }
+.gql-directive { color: #8250df; }
+.gql-punct { color: #59636e; }
+@media (prefers-color-scheme: dark) {
+  .gql-comment, .gql-punct { color: #8b949e; }
+  .gql-keyword { color: #ff7b72; }
+  .gql-type { color: #ffa657; }
+  .gql-field { color: #79c0ff; }
+  .gql-string { color: #a5d6ff; }
+  .gql-number { color: #7ee787; }
+  .gql-directive { color: #d2a8ff; }
+}
+
+/* search over all operations */
+.op-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem; }
+.op-filters input, .op-filters select { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 0.86rem; }
+.op-filters input { flex: 1 1 18rem; }
+.op-hit { display: flex; align-items: center; gap: 0.6rem; width: 100%; text-align: left; background: var(--panel); color: var(--fg); border: 1px solid var(--line-soft); border-radius: 6px; padding: 0.35rem 0.6rem; margin-bottom: 0.25rem; cursor: pointer; font: inherit; }
+.op-hit:hover { border-color: var(--accent); }
+.op-hit code { overflow-wrap: anywhere; }
+.side-nav [hidden] { display: none; }
+.method.m-query, .method.m-mutation, .method.m-subscription { background: #8250df; color: #fff; min-width: 6.5rem; }

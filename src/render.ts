@@ -4,8 +4,9 @@
 
 import type { ApisDoc, ApiItem, PropertyItem, NamedUrl, Contact } from './model';
 import { versionInfo } from './versions';
-import { esc, escAttr, rich, chip, tagChips, extLink } from './ui';
+import { esc, escAttr, rich, chip, tagChips, extLink, safeUrl } from './ui';
 import { renderProperties } from './properties';
+import { resetOperations, searchSection, activateSearch } from './search';
 
 function collectionSection(id: string, title: string, blurb: string, props: PropertyItem[]): string {
   if (!props.length) return '';
@@ -13,7 +14,7 @@ function collectionSection(id: string, title: string, blurb: string, props: Prop
     <section class="doc-section" id="${escAttr(id)}">
       <h2>${esc(title)} <span class="count">${props.length}</span></h2>
       <p class="section-blurb">${esc(blurb)}</p>
-      ${renderProperties(props, { openFirst: false })}
+      ${renderProperties(props, { openFirst: id === 'common' })}
     </section>`;
 }
 
@@ -25,7 +26,7 @@ function namedUrlSection(id: string, title: string, blurb: string, items: NamedU
       <p class="section-blurb">${esc(blurb)}</p>
       <div class="prop-links">
         ${items.map((x) => `
-          <a class="prop-link" href="${escAttr(x.url)}" target="_blank" rel="noopener">
+          <a class="prop-link" href="${escAttr(safeUrl(x.url))}" target="_blank" rel="noopener">
             <span class="prop-type-badge">${esc(title.replace(/s$/, ''))}</span>
             <span class="prop-link-body">
               <span class="prop-title">${esc(x.name || x.url)}</span>
@@ -52,6 +53,14 @@ function maintainerCard(m: Contact): string {
     </div>`;
 }
 
+/** crawler's `x-operations`: how many operations are known which way. */
+function operationCounts(value: unknown): string {
+  if (!value || typeof value !== 'object') return '';
+  const entries = Object.entries(value as Record<string, unknown>).filter(([, n]) => n);
+  if (!entries.length) return '';
+  return `<div class="chips">${entries.map(([k, n]) => chip(k === 'total' ? 'operations' : k, n, `st-${k.replace(/[^a-z]/g, '')}`)).join('')}</div>`;
+}
+
 function apiSection(api: ApiItem): string {
   const promoted = [
     { key: 'workflows', title: 'Workflows', items: api.workflows },
@@ -64,12 +73,14 @@ function apiSection(api: ApiItem): string {
         <h2>${esc(api.name)}</h2>
         <div class="chips">
           ${chip('aid', api.aid, 'mono')}
+          ${chip('version', api.version)}
           ${api.baseURL ? `<span class="chip"><span class="chip-k">baseURL</span><code>${esc(api.baseURL)}</code></span>` : ''}
         </div>
         ${api.humanURL ? `<div class="small">${extLink(api.humanURL)}</div>` : ''}
       </div>
       ${api.description ? `<div class="api-desc">${rich(api.description)}</div>` : ''}
       ${tagChips(api.tags)}
+      ${operationCounts(api.extensions['x-operations'])}
       ${renderProperties(api.properties, { openFirst: true })}
       ${promoted.map((c) => `
         <h3 class="promoted-head">${esc(c.title)} <span class="count">${c.items.length}</span></h3>
@@ -79,6 +90,7 @@ function apiSection(api: ApiItem): string {
 }
 
 export function renderDocument(doc: ApisDoc): string {
+  resetOperations();
   const vi = versionInfo(doc);
 
   const navApis = doc.apis.map((a) => `
@@ -106,6 +118,9 @@ export function renderDocument(doc: ApisDoc): string {
     chip('kind', doc.kind),
     chip('visibility', doc.visibility),
     chip('access', doc.access),
+    chip('pricing', doc.accessModel?.pricing),
+    chip('onboarding', doc.accessModel?.onboarding),
+    chip('delivery', doc.deliveryModel?.model),
     chip('position', doc.position),
     chip('rating', doc.rating),
   ].join('');
@@ -121,6 +136,7 @@ export function renderDocument(doc: ApisDoc): string {
         <div class="side-search"><input id="nav-filter" type="search" placeholder="Filter APIs…" autocomplete="off"></div>
         <nav class="side-nav">
           <a class="nav-item" href="#overview">Overview</a>
+          <a class="nav-item" href="#search">Search operations</a>
           <div class="nav-group">APIs <span class="count">${doc.apis.length}</span></div>
           ${navApis || '<div class="nav-empty muted small">No APIs listed.</div>'}
           <div class="nav-group">More</div>
@@ -155,6 +171,8 @@ export function renderDocument(doc: ApisDoc): string {
           </div>
         </section>
 
+        ${searchSection}
+
         ${doc.apis.map(apiSection).join('')}
 
         ${collectionSection('common', 'Common properties', 'Properties that apply across every API in this index.', doc.common)}
@@ -177,13 +195,10 @@ export function renderDocument(doc: ApisDoc): string {
             <button class="mini-btn" id="raw-download">Download apis.json</button>
             <button class="mini-btn" id="raw-copy">Copy</button>
           </div>
-          <pre class="rawjson">${esc(JSON.stringify(doc.raw, null, 2))}</pre>
         </section>
 
         <footer class="doc-foot small muted">
-          Rendered by <a href="https://documentation.apicommons.org" target="_blank" rel="noopener">API Documentation</a>,
-          an <a href="https://apicommons.org" target="_blank" rel="noopener">API Commons</a> tool for
-          <a href="https://apisjson.org" target="_blank" rel="noopener">APIs.json</a>.
+          Rendered by a changed copy of API Commons' API Documentation (Apache-2.0).
         </footer>
       </main>
     </div>`;
@@ -191,6 +206,7 @@ export function renderDocument(doc: ApisDoc): string {
 
 /** Wire sidebar filter + scrollspy after the document HTML is in the DOM. */
 export function activateDocument(root: HTMLElement): void {
+  activateSearch(root);
   const filter = root.querySelector<HTMLInputElement>('#nav-filter');
   filter?.addEventListener('input', () => {
     const q = filter.value.trim().toLowerCase();

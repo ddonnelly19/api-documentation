@@ -29,6 +29,9 @@ export interface ApiItem {
   image?: string;
   humanURL?: string;
   baseURL?: string;
+  version?: string;
+  /** `x-` keys, which 0.26 allows on an API. */
+  extensions: Record<string, unknown>;
   created?: string;
   modified?: string;
   tags?: unknown[];
@@ -62,6 +65,8 @@ export interface ApisDoc {
   rating?: string;
   position?: string;
   access?: string;
+  accessModel?: Record<string, unknown>;
+  deliveryModel?: Record<string, unknown>;
   tags?: unknown[];
   apis: ApiItem[];
   common: PropertyItem[];
@@ -79,7 +84,8 @@ const ROOT_KEYS = new Set([
   'aid', 'visibility', 'rating', 'type', 'kind', 'position', 'access',
   'name', 'description', 'url', 'image', 'created', 'modified',
   'specificationVersion', 'apis', 'maintainers', 'tags', 'include',
-  'common', 'prompts', 'rules', 'workflows', 'overlays', 'network',
+  'common', 'prompts', 'rules', 'workflows', 'overlays', 'network', 'networks',
+  'accessModel', 'deliveryModel',
 ]);
 
 function asArray<T = unknown>(v: unknown): T[] {
@@ -116,6 +122,10 @@ function asContacts(v: unknown): Contact[] {
     .filter(Boolean) as Contact[];
 }
 
+function asRecord(v: unknown): Record<string, unknown> | undefined {
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
+}
+
 export function normalize(raw: unknown): ApisDoc {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('Not an APIs.json document: expected a top-level JSON object.');
@@ -135,8 +145,11 @@ export function normalize(raw: unknown): ApisDoc {
         name,
         description: str(a.description),
         image: str(a.image),
-        humanURL: str(a.humanURL),
-        baseURL: str(a.baseURL),
+        // The 0.26 text spells these humanUrl and baseUrl; its schema and examples use URL.
+        humanURL: str(a.humanURL ?? a.humanUrl),
+        baseURL: str(a.baseURL ?? a.baseUrl),
+        version: str(a.version),
+        extensions: Object.fromEntries(Object.entries(a).filter(([k]) => /^x-/i.test(k))),
         created: str(a.created),
         modified: str(a.modified),
         tags: asArray(a.tags),
@@ -166,6 +179,8 @@ export function normalize(raw: unknown): ApisDoc {
     rating: str(r.rating),
     position: str(r.position),
     access: str(r.access),
+    accessModel: asRecord(r.accessModel),
+    deliveryModel: asRecord(r.deliveryModel),
     tags: asArray(r.tags),
     apis,
     common: asProps(r.common),
@@ -174,8 +189,8 @@ export function normalize(raw: unknown): ApisDoc {
     workflows: asProps(r.workflows),
     include: asNamedUrls(r.include),
     overlays: asNamedUrls(r.overlays),
-    network: asNamedUrls(r.network),
+    network: asNamedUrls(r.networks ?? r.network),
     maintainers: asContacts(r.maintainers),
-    unknownKeys: Object.keys(r).filter((k) => !ROOT_KEYS.has(k)),
+    unknownKeys: Object.keys(r).filter((k) => !ROOT_KEYS.has(k) && !/^x-/i.test(k)),
   };
 }

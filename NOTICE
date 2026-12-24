@@ -1,0 +1,11 @@
+apis.json viewer
+A changed copy of API Commons' API Documentation,
+https://github.com/api-commons/api-documentation, under the Apache License 2.0 (see LICENSE).
+
+Changes (2026-12-24):
+- Removed the Google Analytics and ad network scripts, the services dialog, the examples,
+  and loading by URL. A Content-Security-Policy keeps the page from calling any host.
+- APIs.json 0.22 to 0.26: versions, x- extensions, accessModel, deliveryModel, networks.
+- Searches the operations of all inline OpenAPI documents, by words, method, host and status.
+- Renders inline AsyncAPI and GraphQL (formatted with graphql-js, syntax highlighted), crawler's GraphQL queries, and crawler's operation status and evidence.
+- Links other than http, https and mailto are not followed.

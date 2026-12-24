@@ -4,10 +4,13 @@
 
 import { parse as parseYAML } from 'yaml';
 import type { PropertyItem } from './model';
-import { esc, escAttr, rich, tagChips } from './ui';
+import { esc, escAttr, rich, tagChips, safeUrl } from './ui';
 import { renderOpenAPI } from './openapi';
 import { renderArazzo } from './arazzo';
 import { renderJSONTree } from './datatree';
+import { renderAsyncAPI } from './asyncapi';
+import { formatSdl, highlightSdl } from './sdl';
+import { renderQueries } from './queries';
 
 // Inline payloads are registered here so toolbar buttons (download / copy)
 // can reference them by index instead of duplicating the data in the DOM.
@@ -19,7 +22,8 @@ export function getPayload(i: number): unknown {
 
 function materialize(p: PropertyItem): unknown {
   let d = p.data;
-  if (typeof d === 'string') {
+  // A GraphQL schema is text: parsing it as YAML or JSON could mangle it.
+  if (typeof d === 'string' && !/graphql/i.test(`${p.type} ${p.mediaType}`)) {
     const mt = (p.mediaType || '').toLowerCase();
     try {
       d = mt.includes('yaml') || /^\s*[\w#-]/.test(d) && !mt.includes('json') ? parseYAML(d) : JSON.parse(d);
@@ -36,6 +40,15 @@ function artifactBody(p: PropertyItem): { html: string; kind: string } {
   const obj = d && typeof d === 'object' ? (d as Record<string, unknown>) : null;
   if (obj && (t === 'openapi' || t === 'swagger' || obj.openapi || obj.swagger)) {
     return { html: renderOpenAPI(obj), kind: 'OpenAPI' };
+  }
+  if (obj && (t === 'asyncapi' || obj.asyncapi)) {
+    return { html: renderAsyncAPI(obj), kind: 'AsyncAPI' };
+  }
+  if (t === 'x-graphql-queries') {
+    return { html: renderQueries(d), kind: 'GraphQL queries' };
+  }
+  if (typeof d === 'string' && t.includes('graphql')) {
+    return { html: `<pre class="example sdl">${highlightSdl(formatSdl(d))}</pre>`, kind: 'GraphQL' };
   }
   if (obj && (t === 'arazzo' || obj.arazzo)) {
     return { html: renderArazzo(obj), kind: 'Arazzo' };
@@ -61,7 +74,7 @@ function artifactCard(p: PropertyItem, open: boolean): string {
         <div class="prop-toolbar">
           ${p.description ? `<div class="prop-desc">${rich(p.description)}</div>` : '<div></div>'}
           <div class="prop-actions">
-            <button class="mini-btn" data-payload="${idx}" data-act="download">Download JSON</button>
+            <button class="mini-btn" data-payload="${idx}" data-act="download">${kind === 'GraphQL' ? 'Download' : 'Download JSON'}</button>
             <button class="mini-btn" data-payload="${idx}" data-act="copy">Copy</button>
           </div>
         </div>
@@ -74,7 +87,7 @@ function artifactCard(p: PropertyItem, open: boolean): string {
 function linkCard(p: PropertyItem): string {
   const title = p.name || p.type || p.url || 'Link';
   return `
-    <a class="prop-link" href="${escAttr(p.url)}" target="_blank" rel="noopener">
+    <a class="prop-link" href="${escAttr(safeUrl(p.url))}" target="_blank" rel="noopener">
       <span class="prop-type-badge">${esc(p.type || 'URL')}</span>
       <span class="prop-link-body">
         <span class="prop-title">${esc(title)}</span>
