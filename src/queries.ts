@@ -1,0 +1,20 @@
+// crawler's `x-graphql-queries`: the query documents a site sent, each listed
+// in the search beside the OpenAPI operations.
+
+import { esc, escAttr, nextId } from './ui';
+import { formatSdl, highlightSdl } from './sdl';
+import { addOperation } from './search';
+
+export function renderQueries(data: unknown): string {
+  const list = (Array.isArray(data) ? data : []).filter((q) => q && typeof q === 'object') as Record<string, unknown>[];
+  return `<div class="openapi">${list.map((q) => {
+    const [type, name, host, query] = ['type', 'name', 'host', 'query'].map((key) => String(q[key] ?? ''));
+    const id = nextId('gq');
+    addOperation({ id, method: type.toUpperCase(), path: name, hosts: host ? [host] : [], summary: '', status: '', words: ['graphql', query] });
+    return `
+      <details class="op" id="${escAttr(id)}">
+        <summary><span class="method">${esc(type.toUpperCase())}</span> <code class="op-path">${esc(name)}</code> <span class="op-summary">${esc(host)}</span></summary>
+        <div class="op-body"><pre class="example sdl">${highlightSdl(formatSdl(query))}</pre></div>
+      </details>`;
+  }).join('')}</div>`;
+}

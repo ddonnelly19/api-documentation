@@ -1,4 +1,4 @@
-// An inline GraphQL schema: indented by graphql-js and syntax highlighted.
+// Inline GraphQL, a schema or a query: indented by graphql-js and syntax highlighted.
 
 import { parse, print } from 'graphql';
 import { esc } from './ui';
@@ -15,7 +15,7 @@ export function formatSdl(sdl: string): string {
 }
 
 // In this order, so that nothing inside a comment or a string is coloured again.
-const TOKEN = /(#[^\n]*)|("""[\s\S]*?"""|"(?:\\.|[^"\\\n])*")|(@\w+)|\b(schema|type|input|enum|interface|union|scalar|directive|extend|implements|on|repeatable)\b(?!\s*[:(])|([A-Za-z_]\w*)(?=\s*[:(])|\b([A-Z]\w*)\b|(-?\b\d+(?:\.\d+)?\b)|([{}()[\]!:=|&])/g;
+const TOKEN = /(#[^\n]*)|("""[\s\S]*?"""|"(?:\\.|[^"\\\n])*")|([@$]\w+)|\b((?:query|mutation|subscription|fragment)\b(?!\s*:)|(?:schema|type|input|enum|interface|union|scalar|directive|extend|implements|on|repeatable)\b(?!\s*[:(]))|([A-Za-z_]\w*)(?=\s*[:(])|\b([A-Z]\w*)\b|(-?\b\d+(?:\.\d+)?\b)|([{}()[\]!:=|&])/g;
 const KINDS = ['comment', 'string', 'directive', 'keyword', 'field', 'type', 'number', 'punct'];
 
 /** The schema as HTML, each token in a `gql-…` span; everything is escaped. */
