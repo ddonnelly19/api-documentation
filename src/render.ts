@@ -6,6 +6,7 @@ import type { ApisDoc, ApiItem, PropertyItem, NamedUrl, Contact } from './model'
 import { versionInfo } from './versions';
 import { esc, escAttr, rich, chip, tagChips, extLink, safeUrl } from './ui';
 import { renderProperties } from './properties';
+import { resetOperations, searchSection, activateSearch } from './search';
 
 function collectionSection(id: string, title: string, blurb: string, props: PropertyItem[]): string {
   if (!props.length) return '';
@@ -89,6 +90,7 @@ function apiSection(api: ApiItem): string {
 }
 
 export function renderDocument(doc: ApisDoc): string {
+  resetOperations();
   const vi = versionInfo(doc);
 
   const navApis = doc.apis.map((a) => `
@@ -134,6 +136,7 @@ export function renderDocument(doc: ApisDoc): string {
         <div class="side-search"><input id="nav-filter" type="search" placeholder="Filter APIs…" autocomplete="off"></div>
         <nav class="side-nav">
           <a class="nav-item" href="#overview">Overview</a>
+          <a class="nav-item" href="#search">Search operations</a>
           <div class="nav-group">APIs <span class="count">${doc.apis.length}</span></div>
           ${navApis || '<div class="nav-empty muted small">No APIs listed.</div>'}
           <div class="nav-group">More</div>
@@ -168,6 +171,8 @@ export function renderDocument(doc: ApisDoc): string {
           </div>
         </section>
 
+        ${searchSection}
+
         ${doc.apis.map(apiSection).join('')}
 
         ${collectionSection('common', 'Common properties', 'Properties that apply across every API in this index.', doc.common)}
@@ -201,6 +206,7 @@ export function renderDocument(doc: ApisDoc): string {
 
 /** Wire sidebar filter + scrollspy after the document HTML is in the DOM. */
 export function activateDocument(root: HTMLElement): void {
+  activateSearch(root);
   const filter = root.querySelector<HTMLInputElement>('#nav-filter');
   filter?.addEventListener('input', () => {
     const q = filter.value.trim().toLowerCase();

@@ -5,6 +5,7 @@
 
 import { esc, escAttr, rich, extLink, nextId } from './ui';
 import { renderSchema, makeResolver, type RefResolver } from './schema';
+import { addOperation } from './search';
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'] as const;
 
@@ -157,6 +158,8 @@ interface TaggedOp {
   path: string;
   op: Obj;
   pathParams: Obj[];
+  /** The servers of the path, or else of the document. */
+  servers: unknown;
 }
 
 /** How crawler knows the operation, from its `x-crawler-status` (or `x-sn-status`). */
@@ -180,7 +183,7 @@ function evidence(op: Obj): string {
   return `<div class="small muted">Evidence: ${esc(facts)}</div>`;
 }
 
-function operationCard(t: TaggedOp, resolve: RefResolver): string {
+function operationCard(t: TaggedOp, resolve: RefResolver, id: string): string {
   const { method, path, op } = t;
   const params = [
     ...t.pathParams,
@@ -188,7 +191,7 @@ function operationCard(t: TaggedOp, resolve: RefResolver): string {
   ].map((p) => deref(p, resolve)).filter((p) => p.in !== 'body');
   const opId = op.operationId ? `<code class="op-id">${esc(op.operationId)}</code>` : '';
   return `
-    <details class="op op-${method}" id="${escAttr(nextId('op'))}">
+    <details class="op op-${method}" id="${escAttr(id)}">
       <summary>
         <span class="method m-${method}">${method.toUpperCase()}</span>
         <code class="op-path">${esc(path)}</code>
@@ -225,7 +228,7 @@ export function renderOpenAPI(data: unknown): string {
       const tags = Array.isArray(op.tags) && op.tags.length ? (op.tags as string[]) : ['Operations'];
       for (const tag of tags) {
         if (!groups.has(tag)) groups.set(tag, []);
-        groups.get(tag)!.push({ method, path, op, pathParams });
+        groups.get(tag)!.push({ method, path, op, pathParams, servers: pi.servers ?? doc.servers });
       }
     }
   }
@@ -237,11 +240,33 @@ export function renderOpenAPI(data: unknown): string {
   );
 
   const opCount = [...groups.values()].reduce((n, ops) => n + ops.length, 0);
+  // An operation with several tags has a card under each; the search lists it once.
+  const listed = new Set<unknown>();
+  const title = String(asObj(doc.info).title ?? '');
+  const card = (t: TaggedOp): string => {
+    const id = nextId('op');
+    if (!listed.has(t.op)) {
+      listed.add(t.op);
+      const servers = (Array.isArray(t.op.servers) ? t.op.servers : Array.isArray(t.servers) ? t.servers : []) as Obj[];
+      const graphql = t.op['x-graphql-operations'];
+      addOperation({
+        id,
+        method: t.method.toUpperCase(),
+        path: t.path,
+        hosts: servers.map((s) => String(s.url ?? '').replace(/^\w+:\/\//, '').replace(/\/$/, '')).filter(Boolean),
+        summary: String(t.op.summary ?? ''),
+        status: String(t.op['x-crawler-status'] ?? t.op['x-sn-status'] ?? ''),
+        words: [String(t.op.operationId ?? ''), ...(Array.isArray(graphql) ? graphql.map(String) : []), title],
+      });
+    }
+    return operationCard(t, resolve, id);
+  };
+
   const sections = [...groups.entries()].map(([tag, ops]) => `
     <div class="oas-tag-group">
       ${groups.size > 1 || tag !== 'Operations' ? `<h5 class="oas-tag">${esc(tag)}</h5>` : '<h5 class="oas-tag">Operations</h5>'}
       ${tagDescriptions.get(tag) ? `<div class="small muted">${rich(tagDescriptions.get(tag))}</div>` : ''}
-      ${ops.map((t) => operationCard(t, resolve)).join('')}
+      ${ops.map(card).join('')}
     </div>`).join('');
 
   return `
