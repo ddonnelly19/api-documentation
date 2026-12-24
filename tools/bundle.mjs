@@ -32,7 +32,7 @@ const json = JSON.stringify(doc).replace(/</g, '\\u003c');
 const tag = `<script id="apis-json-data" type="application/json">${json}</script>`;
 
 const viewer = readFileSync(viewerPath, 'utf8');
-const bundled = viewer.replace('<div id="app"></div>', `<div id="app"></div>\n    ${tag}`);
+const bundled = viewer.replace('<div id="app"></div>', () => `<div id="app"></div>\n    ${tag}`);
 
 const out = output || resolve(dirname(resolve(input)), basename(input).replace(/\.(json|ya?ml)$/i, '') + '.html');
 writeFileSync(out, bundled);

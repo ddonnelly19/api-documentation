@@ -2,23 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Nothing is loaded from or sent to another host: the document shown can hold private API details. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Standalone documentation for any APIs.json — rich, portable HTML docs for everything an APIs.json covers, including inline OpenAPI and Arazzo. An API Commons tool." />
+    <meta name="description" content="Standalone documentation for an APIs.json, with its OpenAPI, AsyncAPI and GraphQL." />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f2f4f'/%3E%3Ctext x='16' y='22' font-size='15' font-family='Menlo,monospace' font-weight='bold' text-anchor='middle' fill='%23ffc107'%3E%7B%7D%3C/text%3E%3C/svg%3E" />
     <title>API Documentation — APIs.json</title>
 
-    <!-- Google tag (gtag.js) — API Commons -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-WNSPT4B4S8"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-WNSPT4B4S8');
-    </script>
   </head>
   <body>
-    <!-- Laneworks ad network (ads.laneworks.net) -->
-    <script async src="https://ads.laneworks.net/embed.js"></script>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

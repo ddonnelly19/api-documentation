@@ -159,6 +159,27 @@ interface TaggedOp {
   pathParams: Obj[];
 }
 
+/** How crawler knows the operation, from its `x-crawler-status` (or `x-sn-status`). */
+function statusBadge(op: Obj): string {
+  const status = String(op['x-crawler-status'] ?? op['x-sn-status'] ?? '');
+  return status ? `<span class="op-status st-${escAttr(status.replace(/[^a-z]/gi, ''))}">${esc(status)}</span>` : '';
+}
+
+/** What the captures showed of the operation (`x-crawler-observed`). */
+function evidence(op: Obj): string {
+  const seen = asObj(op['x-crawler-observed']);
+  if (!Object.keys(seen).length) return '';
+  const list = (v: unknown): string => (Array.isArray(v) ? v.join(', ') : '');
+  const facts = [
+    seen.calls !== undefined ? `${seen.calls} call${seen.calls === 1 ? '' : 's'}` : '',
+    list(seen.statuses) ? `answered ${list(seen.statuses)}` : '',
+    seen.firstSeen ? `first seen ${String(seen.firstSeen).slice(0, 10)}` : '',
+    seen.lastSeen ? `last seen ${String(seen.lastSeen).slice(0, 10)}` : '',
+    list(seen.pages) ? `from ${list(seen.pages)}` : '',
+  ].filter(Boolean).join(' · ');
+  return `<div class="small muted">Evidence: ${esc(facts)}</div>`;
+}
+
 function operationCard(t: TaggedOp, resolve: RefResolver): string {
   const { method, path, op } = t;
   const params = [
@@ -172,11 +193,13 @@ function operationCard(t: TaggedOp, resolve: RefResolver): string {
         <span class="method m-${method}">${method.toUpperCase()}</span>
         <code class="op-path">${esc(path)}</code>
         <span class="op-summary">${esc(op.summary || '')}</span>
+        ${statusBadge(op)}
         ${op.deprecated ? '<span class="deprecated">deprecated</span>' : ''}
       </summary>
       <div class="op-body">
         ${opId ? `<div class="small muted">operationId: ${opId}</div>` : ''}
         ${op.description && op.description !== op.summary ? `<div class="op-desc">${rich(op.description)}</div>` : ''}
+        ${evidence(op)}
         ${paramsTable(params, resolve)}
         ${requestBodyBlock(op, resolve)}
         ${responsesBlock(op, resolve)}

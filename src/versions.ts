@@ -7,9 +7,10 @@ import type { ApisDoc } from './model';
 
 export const KNOWN_VERSIONS = [
   '0.11', '0.12', '0.13', '0.14', '0.15', '0.16', '0.17', '0.18', '0.19', '0.20', '0.21',
+  '0.22', '0.23', '0.24', '0.25', '0.26',
 ];
 
-export const LATEST = '0.21';
+export const LATEST = '0.26';
 
 const VERSION_BLURBS: Record<string, string> = {
   '0.11': 'Early draft — name, description, apis, include, and maintainers.',
@@ -22,7 +23,12 @@ const VERSION_BLURBS: Record<string, string> = {
   '0.18': 'Refined overlays and property tags.',
   '0.19': 'Inline data on properties — artifacts can travel inside the file.',
   '0.20': 'Introduced the rules collection.',
-  '0.21': 'Current version — kind, promoted prompts / rules / workflows collections, and inline data throughout.',
+  '0.21': 'Added kind, promoted prompts / rules / workflows collections, and inline data throughout.',
+  '0.22': 'A published revision after 0.21.',
+  '0.23': 'A published revision after 0.21.',
+  '0.24': 'A published revision after 0.21.',
+  '0.25': 'A published revision after 0.21.',
+  '0.26': 'Current version: well-known URI, x- extensions, access and delivery models.',
 };
 
 // The version that introduced each field, for advisory notes only.
@@ -52,7 +58,7 @@ export function versionInfo(doc: ApisDoc): VersionInfo {
   const notes: string[] = [];
 
   if (v === 'unknown') {
-    notes.push('No specificationVersion declared — rendered against the latest (0.21) shape.');
+    notes.push(`No specificationVersion declared — rendered against the latest (${LATEST}) shape.`);
   } else if (!known) {
     notes.push(`Version ${v} is not a published APIs.json version — rendered tolerantly against the latest shape.`);
   }

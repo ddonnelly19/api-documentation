@@ -320,3 +320,11 @@ div.resp { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.6r
   body { font-size: 11pt; }
   .rawjson { max-height: none; }
 }
+
+/* crawler: how an operation is known */
+.op-status { margin-left: auto; font-size: 0.72rem; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.st-tested { color: #15803d; }
+.st-observed { color: #1d4ed8; }
+.st-documented, .st-listed { color: #7c3aed; }
+.st-discovered { color: #a16207; }
+pre.sdl { max-height: 40rem; overflow: auto; }

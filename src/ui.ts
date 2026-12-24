@@ -43,9 +43,15 @@ export function nextId(prefix: string): string {
   return `${prefix}-${++uid}`;
 }
 
+/** `url` if it is safe to link: a `javascript:` or `data:` address from a document is not. */
+export function safeUrl(url: unknown): string {
+  const text = String(url ?? '').trim();
+  return /^[a-z][a-z0-9+.-]*:/i.test(text) && !/^(https?|mailto):/i.test(text) ? '#' : text;
+}
+
 export function extLink(url: unknown, label?: string): string {
   if (!url) return '';
-  return `<a href="${escAttr(url)}" target="_blank" rel="noopener">${esc(label ?? url)}</a>`;
+  return `<a href="${escAttr(safeUrl(url))}" target="_blank" rel="noopener">${esc(label ?? url)}</a>`;
 }
 
 export function downloadBlob(name: string, mime: string, content: string): void {
