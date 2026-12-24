@@ -13,7 +13,7 @@ export function renderQueries(data: unknown): string {
     addOperation({ id, method: type.toUpperCase(), path: name, hosts: host ? [host] : [], summary: '', status: '', words: ['graphql', query] });
     return `
       <details class="op" id="${escAttr(id)}">
-        <summary><span class="method">${esc(type.toUpperCase())}</span> <code class="op-path">${esc(name)}</code> <span class="op-summary">${esc(host)}</span></summary>
+        <summary><span class="method m-${escAttr(type)}">${esc(type.toUpperCase())}</span> <code class="op-path">${esc(name)}</code> <span class="op-summary">${esc(host)}</span></summary>
         <div class="op-body"><pre class="example sdl">${highlightSdl(formatSdl(query))}</pre></div>
       </details>`;
   }).join('')}</div>`;
