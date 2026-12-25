@@ -10,7 +10,7 @@ export function renderQueries(data: unknown): string {
   return `<div class="openapi">${list.map((q) => {
     const [type, name, host, query] = ['type', 'name', 'host', 'query'].map((key) => String(q[key] ?? ''));
     const id = nextId('gq');
-    addOperation({ id, method: type.toUpperCase(), path: name, hosts: host ? [host] : [], summary: '', status: '', words: ['graphql', query] });
+    addOperation({ id, method: type.toUpperCase(), path: name, hosts: host ? [host] : [], summary: '', status: '', words: ['graphql', query], graphql: true });
     return `
       <details class="op" id="${escAttr(id)}">
         <summary><span class="method m-${escAttr(type)}">${esc(type.toUpperCase())}</span> <code class="op-path">${esc(name)}</code> <span class="op-summary">${esc(host)}</span></summary>

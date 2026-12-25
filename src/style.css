@@ -356,5 +356,6 @@ pre.sdl { line-height: 1.5; tab-size: 2; }
 .op-hit { display: flex; align-items: center; gap: 0.6rem; width: 100%; text-align: left; background: var(--panel); color: var(--fg); border: 1px solid var(--line-soft); border-radius: 6px; padding: 0.35rem 0.6rem; margin-bottom: 0.25rem; cursor: pointer; font: inherit; }
 .op-hit:hover { border-color: var(--accent); }
 .op-hit code { overflow-wrap: anywhere; }
+.gql-badge { font-size: 0.7rem; font-weight: 600; padding: 0.05rem 0.45rem; border-radius: 4px; background: #c4006f; color: #fff; white-space: nowrap; }
 .side-nav [hidden] { display: none; }
 .method.m-query, .method.m-mutation, .method.m-subscription { background: #8250df; color: #fff; min-width: 6.5rem; }
