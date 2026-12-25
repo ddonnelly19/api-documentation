@@ -63,9 +63,19 @@ function parseDocument(text: string): unknown {
   return parseYAML(t);
 }
 
-function show(raw: unknown): void {
+// A bundled page is often handed on by itself, or renamed. The documents its
+// embedded APIs.json names beside it (apis.json, index.html) are then not
+// there, and the page already is both, so it offers no link to them.
+function dropBesideLinks(doc: ApisDoc): void {
+  const beside = (url: string): boolean => !/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url);
+  if (doc.url && beside(doc.url)) doc.url = '';
+  doc.common = doc.common.filter((p) => !(p.type === 'Documentation' && p.url && beside(p.url) && /\.html?$/i.test(p.url)));
+}
+
+function show(raw: unknown, embedded = false): void {
   try {
     current = normalize(raw);
+    if (embedded) dropBesideLinks(current);
   } catch (err) {
     landing(String(err instanceof Error ? err.message : err));
     return;
@@ -131,7 +141,7 @@ function landing(error?: string): void {
 function boot(): void {
   shell();
   const inline = document.getElementById('apis-json-data')?.textContent?.trim();
-  if (inline) show(JSON.parse(inline));
+  if (inline) show(JSON.parse(inline), true);
   else landing();
 }
 

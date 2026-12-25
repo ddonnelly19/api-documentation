@@ -18,7 +18,7 @@ export function rich(text: unknown): string {
   if (!t) return '';
   return t
     .split(/\n{2,}/)
-    .map((p) => `<p>${esc(p).replace(/(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')}</p>`)
+    .map((p) => `<p>${esc(p).replace(/https?:\/\/[^\s<)]*[^\s<).,:;!?]/g, '<a href="$&" target="_blank" rel="noopener">$&</a>')}</p>`)
     .join('');
 }
 
