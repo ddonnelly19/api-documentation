@@ -13,7 +13,11 @@ export interface Operation {
   status: string;
   /** Other words to find it by: operationId, GraphQL operation names, the document's title. */
   words: string[];
+  /** A GraphQL endpoint, or a query sent to one. */
+  graphql?: boolean;
 }
+
+export const graphqlBadge = '<span class="gql-badge">GraphQL</span>';
 
 const PAGE = 100;
 let operations: Operation[] = [];
@@ -27,10 +31,10 @@ export function addOperation(operation: Operation): void {
 }
 
 /** The operations that hold every word of `query` and match the chosen values. */
-export function findOperations(list: Operation[], query: string, method = '', host = '', status = ''): Operation[] {
+export function findOperations(list: Operation[], query: string, method = '', host = '', status = '', kind = ''): Operation[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   return list.filter((o) => {
-    if ((method && o.method !== method) || (host && !o.hosts.includes(host)) || (status && o.status !== status)) return false;
+    if ((method && o.method !== method) || (host && !o.hosts.includes(host)) || (status && o.status !== status) || (kind === 'graphql' && !o.graphql)) return false;
     const text = [o.method, o.path, ...o.hosts, o.summary, ...o.words].join(' ').toLowerCase();
     return words.every((word) => text.includes(word));
   });
@@ -44,6 +48,7 @@ export const searchSection = `
       <select id="op-method" aria-label="Method"></select>
       <select id="op-host" aria-label="Host"></select>
       <select id="op-status" aria-label="Status"></select>
+      <select id="op-kind" aria-label="Kind"><option value="">All kinds</option><option value="graphql">GraphQL only</option></select>
     </div>
     <div id="op-results"></div>
   </section>`;
@@ -66,12 +71,14 @@ export function activateSearch(root: HTMLElement): void {
   options(method, 'All methods', operations.map((o) => o.method));
   options(host, 'All hosts', operations.flatMap((o) => o.hosts));
   options(status, 'Any status', operations.map((o) => o.status));
+  const kind = section.querySelector<HTMLSelectElement>('#op-kind')!;
+  kind.hidden = !operations.some((o) => o.graphql) || operations.every((o) => o.graphql);
 
   const results = section.querySelector<HTMLElement>('#op-results')!;
   let limit = PAGE;
   const draw = (): void => {
-    const asked = Boolean(query.value.trim() || method.value || host.value || status.value);
-    const found = findOperations(operations, query.value, method.value, host.value, status.value);
+    const asked = Boolean(query.value.trim() || method.value || host.value || status.value || kind.value);
+    const found = findOperations(operations, query.value, method.value, host.value, status.value, kind.value);
     section.querySelector('#op-count')!.textContent = asked ? `${found.length} of ${operations.length}` : String(operations.length);
     if (!asked) {
       results.innerHTML = '';
@@ -81,13 +88,14 @@ export function activateSearch(root: HTMLElement): void {
       <button type="button" class="op-hit" data-op="${escAttr(o.id)}">
         <span class="method m-${escAttr(o.method.toLowerCase())}">${esc(o.method)}</span>
         <code>${esc(o.path)}</code>
+        ${o.graphql ? graphqlBadge : ''}
         <span class="muted small">${esc(o.hosts.join(', '))}</span>
         ${o.status ? `<span class="op-status st-${escAttr(o.status.replace(/[^a-z]/gi, ''))}">${esc(o.status)}</span>` : ''}
       </button>`).join('')
       + (found.length > limit ? `<button type="button" class="mini-btn" id="op-more">Show ${Math.min(PAGE, found.length - limit)} more</button>` : '')
       || '<div class="muted small">No operation matches.</div>';
   };
-  for (const control of [query, method, host, status]) {
+  for (const control of [query, method, host, status, kind]) {
     control.addEventListener('input', () => { limit = PAGE; draw(); });
   }
   results.addEventListener('click', (e) => {

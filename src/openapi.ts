@@ -5,7 +5,7 @@
 
 import { esc, escAttr, rich, extLink, nextId } from './ui';
 import { renderSchema, makeResolver, type RefResolver } from './schema';
-import { addOperation } from './search';
+import { addOperation, graphqlBadge } from './search';
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'] as const;
 
@@ -183,6 +183,12 @@ function evidence(op: Obj): string {
   return `<div class="small muted">Evidence: ${esc(facts)}</div>`;
 }
 
+/** The GraphQL operations crawler saw sent to the endpoint (`x-graphql-operations`). */
+function graphqlNames(op: Obj): string[] {
+  const names = op['x-graphql-operations'];
+  return Array.isArray(names) ? names.map(String) : [];
+}
+
 function operationCard(t: TaggedOp, resolve: RefResolver, id: string): string {
   const { method, path, op } = t;
   const params = [
@@ -196,12 +202,14 @@ function operationCard(t: TaggedOp, resolve: RefResolver, id: string): string {
         <span class="method m-${method}">${method.toUpperCase()}</span>
         <code class="op-path">${esc(path)}</code>
         <span class="op-summary">${esc(op.summary || '')}</span>
+        ${graphqlNames(op).length ? graphqlBadge : ''}
         ${statusBadge(op)}
         ${op.deprecated ? '<span class="deprecated">deprecated</span>' : ''}
       </summary>
       <div class="op-body">
         ${opId ? `<div class="small muted">operationId: ${opId}</div>` : ''}
         ${op.description && op.description !== op.summary ? `<div class="op-desc">${rich(op.description)}</div>` : ''}
+        ${graphqlNames(op).length ? `<div class="small muted">GraphQL operations: ${graphqlNames(op).map((n) => `<code class="op-id">${esc(n)}</code>`).join(', ')}</div>` : ''}
         ${evidence(op)}
         ${paramsTable(params, resolve)}
         ${requestBodyBlock(op, resolve)}
@@ -248,7 +256,7 @@ export function renderOpenAPI(data: unknown): string {
     if (!listed.has(t.op)) {
       listed.add(t.op);
       const servers = (Array.isArray(t.op.servers) ? t.op.servers : Array.isArray(t.servers) ? t.servers : []) as Obj[];
-      const graphql = t.op['x-graphql-operations'];
+      const graphql = graphqlNames(t.op);
       addOperation({
         id,
         method: t.method.toUpperCase(),
@@ -256,7 +264,8 @@ export function renderOpenAPI(data: unknown): string {
         hosts: servers.map((s) => String(s.url ?? '').replace(/^\w+:\/\//, '').replace(/\/$/, '')).filter(Boolean),
         summary: String(t.op.summary ?? ''),
         status: String(t.op['x-crawler-status'] ?? t.op['x-sn-status'] ?? ''),
-        words: [String(t.op.operationId ?? ''), ...(Array.isArray(graphql) ? graphql.map(String) : []), title],
+        words: [String(t.op.operationId ?? ''), ...graphql, ...(graphql.length ? ['graphql'] : []), title],
+        graphql: graphql.length > 0,
       });
     }
     return operationCard(t, resolve, id);
