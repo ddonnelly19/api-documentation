@@ -1,3 +1,4 @@
+import { resetSamples } from './sample';
 // Document layout: fixed sidebar navigation + one long scrolling reference,
 // the shape people expect from good OpenAPI documentation — applied to the
 // whole APIs.json.
@@ -61,6 +62,20 @@ function operationCounts(value: unknown): string {
   return `<div class="chips">${entries.map(([k, n]) => chip(k === 'total' ? 'operations' : k, n, `st-${k.replace(/[^a-z]/g, '')}`)).join('')}</div>`;
 }
 
+const isQueries = (p: PropertyItem): boolean => p.type?.toLowerCase() === 'x-graphql-queries';
+
+/** The queries of every API, in a section of their own; rendered after the APIs, whose schemas its samples use. */
+function graphqlSection(doc: ApisDoc): string {
+  const groups = [{ name: '', props: doc.common.filter(isQueries) }, ...doc.apis.map((a) => ({ name: a.name, props: a.properties.filter(isQueries) }))]
+    .filter((g) => g.props.length);
+  if (!groups.length) return '';
+  return `
+    <section class="doc-section" id="graphql">
+      <h2>GraphQL queries</h2>
+      ${groups.map((g) => `${g.name && groups.length > 1 ? `<h3 class="promoted-head">${esc(g.name)}</h3>` : ''}${renderProperties(g.props, { openFirst: true })}`).join('')}
+    </section>`;
+}
+
 function apiSection(api: ApiItem): string {
   const promoted = [
     { key: 'workflows', title: 'Workflows', items: api.workflows },
@@ -81,7 +96,7 @@ function apiSection(api: ApiItem): string {
       ${api.description ? `<div class="api-desc">${rich(api.description)}</div>` : ''}
       ${tagChips(api.tags)}
       ${operationCounts(api.extensions['x-operations'])}
-      ${renderProperties(api.properties, { openFirst: true })}
+      ${renderProperties(api.properties.filter((p) => !isQueries(p)), { openFirst: true })}
       ${promoted.map((c) => `
         <h3 class="promoted-head">${esc(c.title)} <span class="count">${c.items.length}</span></h3>
         ${renderProperties(c.items)}`).join('')}
@@ -91,6 +106,7 @@ function apiSection(api: ApiItem): string {
 
 export function renderDocument(doc: ApisDoc): string {
   resetOperations();
+  resetSamples();
   const vi = versionInfo(doc);
 
   const navApis = doc.apis.map((a) => `
@@ -100,7 +116,7 @@ export function renderDocument(doc: ApisDoc): string {
     </a>`).join('');
 
   const navExtra = [
-    doc.common.length ? `<a class="nav-item" href="#common">Common properties</a>` : '',
+    doc.common.some((p) => !isQueries(p)) ? `<a class="nav-item" href="#common">Common properties</a>` : '',
     doc.workflows.length ? `<a class="nav-item" href="#workflows">Workflows</a>` : '',
     doc.prompts.length ? `<a class="nav-item" href="#prompts">Prompts</a>` : '',
     doc.rules.length ? `<a class="nav-item" href="#rules">Rules</a>` : '',
@@ -139,6 +155,7 @@ export function renderDocument(doc: ApisDoc): string {
           <a class="nav-item" href="#search">Search operations</a>
           <div class="nav-group">APIs <span class="count">${doc.apis.length}</span></div>
           ${navApis || '<div class="nav-empty muted small">No APIs listed.</div>'}
+          ${[...doc.common, ...doc.apis.flatMap((a) => a.properties)].some(isQueries) ? '<div class="nav-group">GraphQL</div><a class="nav-item" href="#graphql">Queries</a>' : ''}
           <div class="nav-group">More</div>
           ${navExtra}
         </nav>
@@ -175,7 +192,9 @@ export function renderDocument(doc: ApisDoc): string {
 
         ${doc.apis.map(apiSection).join('')}
 
-        ${collectionSection('common', 'Common properties', 'Properties that apply across every API in this index.', doc.common)}
+        ${graphqlSection(doc)}
+
+        ${collectionSection('common', 'Common properties', 'Properties that apply across every API in this index.', doc.common.filter((p) => !isQueries(p)))}
         ${collectionSection('workflows', 'Workflows', 'Arazzo and other workflows that span the APIs in this index.', doc.workflows)}
         ${collectionSection('prompts', 'Prompts', 'Prompts published alongside the APIs in this index.', doc.prompts)}
         ${collectionSection('rules', 'Rules', 'Governance rules published alongside the APIs in this index.', doc.rules)}

@@ -359,3 +359,6 @@ pre.sdl { line-height: 1.5; tab-size: 2; }
 .gql-badge { font-size: 0.7rem; font-weight: 600; padding: 0.05rem 0.45rem; border-radius: 4px; background: #c4006f; color: #fff; white-space: nowrap; }
 .side-nav [hidden] { display: none; }
 .method.m-query, .method.m-mutation, .method.m-subscription { background: #8250df; color: #fff; min-width: 6.5rem; }
+
+.sample { margin: 0.3rem 0 0.6rem; }
+.sample > summary { cursor: pointer; font-size: 0.82rem; }

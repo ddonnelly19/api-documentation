@@ -6,6 +6,7 @@
 import { esc, escAttr, rich, extLink, nextId } from './ui';
 import { renderSchema, makeResolver, type RefResolver } from './schema';
 import { addOperation, graphqlBadge } from './search';
+import { keepDataSchemas, sampleBlock, sampleOf } from './sample';
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'] as const;
 
@@ -106,7 +107,7 @@ function paramsTable(params: Obj[], resolve: RefResolver): string {
     <table class="params"><thead><tr><th>Name</th><th>In</th><th>Type</th><th>Description</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
-function contentBlock(content: Obj, resolve: RefResolver): string {
+function contentBlock(content: Obj, resolve: RefResolver, label: string): string {
   const types = Object.entries(content);
   if (!types.length) return '';
   return types.map(([mt, spec]) => {
@@ -114,7 +115,8 @@ function contentBlock(content: Obj, resolve: RefResolver): string {
     return `
       <div class="content-type"><code>${esc(mt)}</code></div>
       ${s.schema ? renderSchema(s.schema, resolve) : ''}
-      ${s.example !== undefined ? `<pre class="example">${esc(JSON.stringify(s.example, null, 2))}</pre>` : ''}`;
+      ${s.example !== undefined ? `<pre class="example">${esc(JSON.stringify(s.example, null, 2))}</pre>` : ''}
+      ${s.example === undefined && s.schema && /json/i.test(mt) ? sampleBlock(label, sampleOf(s.schema, resolve)) : ''}`;
   }).join('');
 }
 
@@ -130,7 +132,7 @@ function requestBodyBlock(op: Obj, resolve: RefResolver): string {
   return `
     <h6>Request body${rb.required ? ' <span class="sch-req">required</span>' : ''}</h6>
     ${rb.description ? `<div class="small">${rich(rb.description)}</div>` : ''}
-    ${contentBlock(asObj(rb.content), resolve)}`;
+    ${contentBlock(asObj(rb.content), resolve, 'Sample request')}`;
 }
 
 function responsesBlock(op: Obj, resolve: RefResolver): string {
@@ -139,8 +141,9 @@ function responsesBlock(op: Obj, resolve: RefResolver): string {
   if (!codes.length) return '';
   const rows = codes.map((code) => {
     const r = deref(responses[code], resolve);
+    for (const media of Object.values(asObj(r.content))) keepDataSchemas(asObj(media).schema, resolve);
     const cls = code.startsWith('2') ? 'ok' : code.startsWith('4') || code.startsWith('5') ? 'err' : 'neutral';
-    const body = `${contentBlock(asObj(r.content), resolve)}${!r.content && r.schema ? renderSchema(r.schema, resolve) : ''}`;
+    const body = `${contentBlock(asObj(r.content), resolve, 'Sample response')}${!r.content && r.schema ? renderSchema(r.schema, resolve) : ''}`;
     if (!body.trim()) {
       return `<div class="resp"><span class="resp-code ${cls}">${esc(code)}</span> <span class="small">${esc(r.description || '')}</span></div>`;
     }

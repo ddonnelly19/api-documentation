@@ -4,6 +4,7 @@
 import { esc, escAttr, nextId } from './ui';
 import { formatSdl, highlightSdl } from './sdl';
 import { addOperation } from './search';
+import { querySamples } from './sample';
 
 export function renderQueries(data: unknown): string {
   const list = (Array.isArray(data) ? data : []).filter((q) => q && typeof q === 'object') as Record<string, unknown>[];
@@ -14,7 +15,7 @@ export function renderQueries(data: unknown): string {
     return `
       <details class="op" id="${escAttr(id)}">
         <summary><span class="method m-${escAttr(type)}">${esc(type.toUpperCase())}</span> <code class="op-path">${esc(name)}</code> <span class="op-summary">${esc(host)}</span>${q.source === 'code' ? ' <span class="op-status st-discovered" title="Written in the site\'s code; no captured request sent it">in code</span>' : ''}</summary>
-        <div class="op-body">${q.file ? `<div class="small muted">Found in ${esc(q.file)}</div>` : ''}<pre class="example sdl">${highlightSdl(formatSdl(query))}</pre></div>
+        <div class="op-body">${q.file ? `<div class="small muted">Found in ${esc(q.file)}</div>` : ''}<pre class="example sdl">${highlightSdl(formatSdl(query))}</pre>${querySamples(name, query)}</div>
       </details>`;
   }).join('')}</div>`;
 }
