@@ -1,5 +1,5 @@
-// Sample requests and responses. crawler keeps no recorded values, so every
-// value here is made up from the schema's types.
+// Sample requests and responses: made up from the schema's types, and beside
+// them the recorded ones of crawler's `x-crawler-samples`, when the file has any.
 
 import { parse, type OperationDefinitionNode, type SelectionSetNode, type TypeNode } from 'graphql';
 import type { RefResolver } from './schema';
@@ -48,9 +48,34 @@ export function sampleBlock(label: string, value: unknown): string {
     </details>`;
 }
 
+/** Recorded calls, by `host METHOD path` and by `host gql Name`. */
+const recorded = new Map<string, Obj>();
+
+export function keepRecorded(data: unknown): void {
+  for (const item of Array.isArray(data) ? data : []) {
+    const s = asObj(item);
+    recorded.set(`${s.host} ${s.method} ${s.path}`, s);
+    if (s.graphql) recorded.set(`${s.host} gql ${s.graphql}`, s);
+  }
+}
+
+/** The recorded request and response of the first host that has them, or nothing. */
+export function recordedBlocks(keys: string[]): string {
+  const s = keys.map((k) => recorded.get(k)).find(Boolean);
+  if (!s) return '';
+  const block = (label: string, value: unknown): string => value === undefined ? '' : `
+    <details class="sample">
+      <summary>${esc(label)} <span class="muted small">real values</span></summary>
+      <pre class="example">${esc(typeof value === 'string' ? value : JSON.stringify(value, null, 2))}</pre>
+    </details>`;
+  const request = asObj(s.request);
+  return block('Captured request', request.body === undefined ? request.url : request)
+    + block(`Captured response (${s.status})`, s.response);
+}
+
 /** Response data samples by GraphQL operation, from the `<Name>Data` schemas of the OpenAPI documents. */
 const responses = new Map<string, unknown>();
-export const resetSamples = (): void => responses.clear();
+export const resetSamples = (): void => { responses.clear(); recorded.clear(); };
 
 export function keepDataSchemas(schema: unknown, resolve: RefResolver): void {
   const data = asObj(asObj(asObj(schema).properties).data);
@@ -81,14 +106,16 @@ function selected(set: SelectionSetNode): Obj {
 }
 
 /** Sample request and response of one GraphQL query document. */
-export function querySamples(name: string, query: string): string {
+export function querySamples(name: string, query: string, host: string): string {
   let operation: OperationDefinitionNode | undefined;
   try {
     operation = parse(query).definitions.find((d): d is OperationDefinitionNode => d.kind === 'OperationDefinition');
   } catch { /* unparseable: no samples */ }
-  if (!operation) return '';
+  const real = recordedBlocks([`${host} gql ${name}`]);
+  if (!operation) return real;
   const variables = Object.fromEntries((operation.variableDefinitions ?? []).map((v) => [v.variable.name.value, variableSample(v.type)]));
   const request = { ...(operation.name ? { operationName: operation.name.value } : {}), query, variables };
   return sampleBlock('Sample request', request)
-    + sampleBlock('Sample response', { data: responses.get(name) ?? selected(operation.selectionSet) });
+    + sampleBlock('Sample response', { data: responses.get(name) ?? selected(operation.selectionSet) })
+    + real;
 }

@@ -1,4 +1,4 @@
-import { resetSamples } from './sample';
+import { keepRecorded, resetSamples } from './sample';
 // Document layout: fixed sidebar navigation + one long scrolling reference,
 // the shape people expect from good OpenAPI documentation — applied to the
 // whole APIs.json.
@@ -64,6 +64,8 @@ function operationCounts(value: unknown): string {
 
 const isQueries = (p: PropertyItem): boolean => p.type?.toLowerCase() === 'x-graphql-queries';
 
+const isSamples = (p: PropertyItem): boolean => p.type?.toLowerCase() === 'x-crawler-samples';
+
 /** The queries of every API, in a section of their own; rendered after the APIs, whose schemas its samples use. */
 function graphqlSection(doc: ApisDoc): string {
   const groups = [{ name: '', props: doc.common.filter(isQueries) }, ...doc.apis.map((a) => ({ name: a.name, props: a.properties.filter(isQueries) }))]
@@ -96,7 +98,7 @@ function apiSection(api: ApiItem): string {
       ${api.description ? `<div class="api-desc">${rich(api.description)}</div>` : ''}
       ${tagChips(api.tags)}
       ${operationCounts(api.extensions['x-operations'])}
-      ${renderProperties(api.properties.filter((p) => !isQueries(p)), { openFirst: true })}
+      ${renderProperties(api.properties.filter((p) => !isQueries(p) && !isSamples(p)), { openFirst: true })}
       ${promoted.map((c) => `
         <h3 class="promoted-head">${esc(c.title)} <span class="count">${c.items.length}</span></h3>
         ${renderProperties(c.items)}`).join('')}
@@ -107,6 +109,8 @@ function apiSection(api: ApiItem): string {
 export function renderDocument(doc: ApisDoc): string {
   resetOperations();
   resetSamples();
+  // Before the APIs are rendered, so that each operation can show its recorded call.
+  for (const p of [...doc.common, ...doc.apis.flatMap((a) => a.properties)]) if (isSamples(p)) keepRecorded(p.data);
   const vi = versionInfo(doc);
 
   const navApis = doc.apis.map((a) => `

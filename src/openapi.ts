@@ -6,7 +6,7 @@
 import { esc, escAttr, rich, extLink, nextId } from './ui';
 import { renderSchema, makeResolver, type RefResolver } from './schema';
 import { addOperation, graphqlBadge } from './search';
-import { keepDataSchemas, sampleBlock, sampleOf } from './sample';
+import { keepDataSchemas, recordedBlocks, sampleBlock, sampleOf } from './sample';
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'] as const;
 
@@ -192,6 +192,12 @@ function graphqlNames(op: Obj): string[] {
   return Array.isArray(names) ? names.map(String) : [];
 }
 
+/** The hosts an operation is served from. */
+function hostsOf(t: TaggedOp): string[] {
+  const servers = (Array.isArray(t.op.servers) ? t.op.servers : Array.isArray(t.servers) ? t.servers : []) as Obj[];
+  return servers.map((s) => String(s.url ?? '').replace(/^\w+:\/\//, '').split('/')[0]).filter(Boolean);
+}
+
 function operationCard(t: TaggedOp, resolve: RefResolver, id: string): string {
   const { method, path, op } = t;
   const params = [
@@ -217,6 +223,7 @@ function operationCard(t: TaggedOp, resolve: RefResolver, id: string): string {
         ${paramsTable(params, resolve)}
         ${requestBodyBlock(op, resolve)}
         ${responsesBlock(op, resolve)}
+        ${recordedBlocks(hostsOf(t).map((h) => `${h} ${method.toUpperCase()} ${path}`))}
       </div>
     </details>`;
 }
