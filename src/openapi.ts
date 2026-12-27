@@ -235,6 +235,7 @@ function operationCard(t: TaggedOp, resolve: RefResolver, id: string): string {
         <code class="op-path">${esc(path)}</code>
         <span class="op-summary">${esc(op.summary || '')}</span>
         ${graphqlNames(op).length ? graphqlBadge : ''}
+        ${op['x-crawler-framework'] ? `<span class="framework">${esc(op['x-crawler-framework'])}</span>` : ''}
         ${statusBadge(op)}
         ${op.deprecated ? '<span class="deprecated">deprecated</span>' : ''}
       </summary>
@@ -297,7 +298,7 @@ export function renderOpenAPI(data: unknown): string {
         hosts: servers.map((s) => String(s.url ?? '').replace(/^\w+:\/\//, '').replace(/\/$/, '')).filter(Boolean),
         summary: String(t.op.summary ?? ''),
         status: String(t.op['x-crawler-status'] ?? t.op['x-sn-status'] ?? ''),
-        words: [String(t.op.operationId ?? ''), ...graphql, ...(graphql.length ? ['graphql'] : []), title],
+        words: [String(t.op.operationId ?? ''), String(t.op['x-crawler-framework'] ?? ''), ...graphql, ...(graphql.length ? ['graphql'] : []), title],
         graphql: graphql.length > 0,
       });
     }
