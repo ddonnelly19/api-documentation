@@ -135,27 +135,44 @@ function requestBodyBlock(op: Obj, resolve: RefResolver): string {
     ${contentBlock(asObj(rb.content), resolve, 'Sample request')}`;
 }
 
+/** One list of records crawler found: how many, where, its key and what a record holds. */
+function recordSetBlock(set: Obj, resolve: RefResolver): string {
+  const facts = [
+    typeof set.rows === 'number' ? `${set.rows} record${set.rows === 1 ? '' : 's'}` : '',
+    set.path ? `at <code>${esc(set.path)}</code>` : '',
+    set.key ? `keyed by <code>${esc(set.key)}</code>` : '',
+  ].filter(Boolean).join(', ');
+  const apis = Array.isArray(set.api) ? (set.api as unknown[]) : [];
+  return `
+    <div class="page-set">
+      <div><strong>${esc(set.name)}</strong> <span class="small muted">${facts}</span></div>
+      ${apis.length ? `<div class="small">Same fields from the API: ${apis.map((a) => `<code>${esc(a)}</code>`).join(', ')}</div>` : ''}
+      ${set.schema ? `<details><summary class="small">Fields</summary>${renderSchema(set.schema, resolve)}</details>` : ''}
+    </div>`;
+}
+
+const recordSets = (value: unknown): Obj[] => Array.isArray(value) ? (value as unknown[]).map(asObj) : [];
+
 /**
  * crawler's `x-crawler-page-data`: the lists of records built into the page a
- * response returns, each with where it is in the page's data and what a record holds.
+ * response returns.
  */
 function pageDataBlock(response: Obj, resolve: RefResolver): string {
-  const sets = Array.isArray(response['x-crawler-page-data']) ? (response['x-crawler-page-data'] as unknown[]).map(asObj) : [];
+  const sets = recordSets(response['x-crawler-page-data']);
   if (!sets.length) return '';
-  return `<h6>Page data</h6>${sets.map((set) => {
-    const facts = [
-      typeof set.rows === 'number' ? `${set.rows} record${set.rows === 1 ? '' : 's'}` : '',
-      set.path ? `at <code>${esc(set.path)}</code>` : '',
-      set.key ? `keyed by <code>${esc(set.key)}</code>` : '',
-    ].filter(Boolean).join(', ');
-    const apis = Array.isArray(set.api) ? (set.api as unknown[]) : [];
-    return `
-      <div class="page-set">
-        <div><strong>${esc(set.name)}</strong> <span class="small muted">${facts}</span></div>
-        ${apis.length ? `<div class="small">Same fields from the API: ${apis.map((a) => `<code>${esc(a)}</code>`).join(', ')}</div>` : ''}
-        ${set.schema ? `<details><summary class="small">Fields</summary>${renderSchema(set.schema, resolve)}</details>` : ''}
-      </div>`;
-  }).join('')}`;
+  return `<h6>Page data</h6>${sets.map((set) => recordSetBlock(set, resolve)).join('')}`;
+}
+
+/** crawler's `x-crawler-script-data`: the lists of records written into the site's JavaScript. */
+function scriptDataBlock(doc: Obj, resolve: RefResolver): string {
+  const sets = recordSets(doc['x-crawler-script-data']);
+  if (!sets.length) return '';
+  return `
+    <div class="oas-block">
+      <h5>Lists in JavaScript <span class="count">${sets.length} list${sets.length === 1 ? '' : 's'}</span></h5>
+      <div class="small muted">Written into the site's scripts; no operation returns them.</div>
+      ${sets.map((set) => recordSetBlock(set, resolve)).join('')}
+    </div>`;
 }
 
 function responsesBlock(op: Obj, resolve: RefResolver): string {
@@ -321,5 +338,6 @@ export function renderOpenAPI(data: unknown): string {
         <h5>Reference <span class="count">${opCount} operation${opCount === 1 ? '' : 's'}</span></h5>
         ${sections || '<div class="muted small">No paths documented.</div>'}
       </div>
+      ${scriptDataBlock(doc, resolve)}
     </div>`;
 }
