@@ -209,6 +209,7 @@ table { border-collapse: collapse; width: 100%; }
 .op-body h6, .wf h6, .arazzo h6 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 1rem 0 0.4rem; }
 .op-desc { font-size: 0.9rem; }
 
+.page-set { margin: 0.6rem 0; }
 table.params { font-size: 0.85rem; margin: 0.3rem 0 0.6rem; }
 table.params th { text-align: left; color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--line); }
 table.params td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line-soft); vertical-align: top; }

@@ -135,6 +135,29 @@ function requestBodyBlock(op: Obj, resolve: RefResolver): string {
     ${contentBlock(asObj(rb.content), resolve, 'Sample request')}`;
 }
 
+/**
+ * crawler's `x-crawler-page-data`: the lists of records built into the page a
+ * response returns, each with where it is in the page's data and what a record holds.
+ */
+function pageDataBlock(response: Obj, resolve: RefResolver): string {
+  const sets = Array.isArray(response['x-crawler-page-data']) ? (response['x-crawler-page-data'] as unknown[]).map(asObj) : [];
+  if (!sets.length) return '';
+  return `<h6>Page data</h6>${sets.map((set) => {
+    const facts = [
+      typeof set.rows === 'number' ? `${set.rows} record${set.rows === 1 ? '' : 's'}` : '',
+      set.path ? `at <code>${esc(set.path)}</code>` : '',
+      set.key ? `keyed by <code>${esc(set.key)}</code>` : '',
+    ].filter(Boolean).join(', ');
+    const apis = Array.isArray(set.api) ? (set.api as unknown[]) : [];
+    return `
+      <div class="page-set">
+        <div><strong>${esc(set.name)}</strong> <span class="small muted">${facts}</span></div>
+        ${apis.length ? `<div class="small">Same fields from the API: ${apis.map((a) => `<code>${esc(a)}</code>`).join(', ')}</div>` : ''}
+        ${set.schema ? `<details><summary class="small">Fields</summary>${renderSchema(set.schema, resolve)}</details>` : ''}
+      </div>`;
+  }).join('')}`;
+}
+
 function responsesBlock(op: Obj, resolve: RefResolver): string {
   const responses = asObj(op.responses);
   const codes = Object.keys(responses);
@@ -143,7 +166,7 @@ function responsesBlock(op: Obj, resolve: RefResolver): string {
     const r = deref(responses[code], resolve);
     for (const media of Object.values(asObj(r.content))) keepDataSchemas(asObj(media).schema, resolve);
     const cls = code.startsWith('2') ? 'ok' : code.startsWith('4') || code.startsWith('5') ? 'err' : 'neutral';
-    const body = `${contentBlock(asObj(r.content), resolve, 'Sample response')}${!r.content && r.schema ? renderSchema(r.schema, resolve) : ''}`;
+    const body = `${contentBlock(asObj(r.content), resolve, 'Sample response')}${!r.content && r.schema ? renderSchema(r.schema, resolve) : ''}${pageDataBlock(r, resolve)}`;
     if (!body.trim()) {
       return `<div class="resp"><span class="resp-code ${cls}">${esc(code)}</span> <span class="small">${esc(r.description || '')}</span></div>`;
     }
